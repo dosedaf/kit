@@ -60,13 +60,14 @@ normal feature commit, count as created.
 | `feynman-perspective` | `ta/skills/` | `alchaincyf/feynman-skill` (MIT) |
 | `babysit`, `deslop`, `fix-ci`, `fix-merge-conflicts`, `get-pr-comments`, `make-pr-easy-to-review`, `what-did-i-get-done`, `principle-encode-lessons-in-structure`, `principle-fix-root-causes`, `principle-subtract-before-you-add`, `principle-type-system-discipline` | `projects/jobseek/.opencode/skills/` | imported as the "pstack" set, no upstream field |
 
-### created (2)
+### created (4)
 
 | kit skill | copied from | note |
 | --- | --- | --- |
 | `socratic` | `projects/modelling/.opencode/skills/` | written for dimensional-modelling decisions |
 | `feynman-tutor` | `ta/skills/` | derived from the Feynman material, author field says "adapted for local use" |
 | `booklet-page` | `edit/hyperframe/compositions/book-page-reveal.html` | written from the Kimball booklet scene: page geometry, camera math, pen/highlighter pass, copy contract |
+| `booklet-print` | `ta/p3/pra-thesis/layout.md` + the 2026-12-08 print run | A5 saddle-stitch imposition on A4: pad to /4, front/back formula, 180° backs, `lp` commands; script needs only poppler + Pillow |
 
 Move a folder between the two if the classification is wrong for how you use it — that is
 the only edit needed, the layout carries no build step.
