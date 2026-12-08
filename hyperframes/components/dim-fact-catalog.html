@@ -1,0 +1,166 @@
+<!--
+  Dimension & Fact Catalog — the right-side stack that ends the Prompt → Chat
+  scene, carved out as a standalone component.
+
+  It is the AdventureWorks star-schema list: eight dimensions, three facts,
+  then the dashed slot that resolves to dim_product. Cards stagger in, the
+  slot fills, and the product card lands last.
+
+  Mount it (timing lives on the host, not in here):
+    <div id="dim-fact-catalog"
+         data-composition-id="dim-fact-catalog"
+         data-composition-src="compositions/components/dim-fact-catalog.html"
+         data-start="0" data-duration="2.4"
+         data-track-index="2" data-track-kind="graphics"
+         data-width="1920" data-height="1080"></div>
+
+  Editable: card names and their Dimension / Fact labels are plain HTML —
+  edit, add or remove a .dfc-card. The highlighted last card is variable-
+  driven (product_name, product_meta), so Studio's Variables panel changes
+  the text without touching markup.
+
+  The background is transparent and the stack sits right-aligned, exactly as
+  it does in prompt-chat. Put it over your own light canvas, or move
+  #dfc-stack if you want it centered.
+-->
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    #dfc-stage {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      overflow: hidden;
+    }
+    #dfc-stack {
+      position: absolute;
+      top: 50%;
+      right: 120px;
+      width: 520px;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      opacity: 0;
+    }
+    .dfc-card {
+      box-sizing: border-box;
+      width: 520px;
+      height: 64px;
+      padding: 0 18px;
+      border-radius: 16px;
+      background: #ededed;
+      border: 1px solid #dedede;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .dfc-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: "JetBrains Mono", Menlo, monospace;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+      color: #2a2a2a;
+    }
+    .dfc-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: #f2f2f2;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+    }
+    .dfc-icon svg { width: 16px; height: 16px; }
+    .dfc-meta {
+      font-size: 9.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #5f5f5f;
+      white-space: nowrap;
+    }
+    #dfc-slot {
+      width: 520px;
+      height: 64px;
+      border: 1px dashed #cfcfcf;
+      border-radius: 16px;
+      position: relative;
+    }
+    #dfc-product {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      border-style: solid;
+      box-shadow: 0 12px 30px rgba(20, 20, 20, 0.07);
+    }
+  </style>
+
+  <div
+    id="root"
+    data-composition-id="dim-fact-catalog"
+    data-width="1920"
+    data-height="1080"
+    data-composition-variables='[
+      {"id":"product_name","type":"string","label":"Highlighted table","default":"dim_product"},
+      {"id":"product_meta","type":"string","label":"Highlighted table meta","default":"Dimension &#183; 4 columns"}
+    ]'
+  >
+    <div id="dfc-stage">
+      <div id="dfc-stack">
+        <div class="dfc-card"><div class="dfc-head"><span class="dfc-icon"><svg viewBox="0 0 20 20" fill="none" stroke="#777" stroke-width="1.4"><rect x="3" y="4" width="14" height="12" rx="2.2"/><path d="M3 8.2h14M8 8.2V16"/></svg></span>dim_customer</div><div class="dfc-meta">Dimension</div></div>
+        <div class="dfc-card"><div class="dfc-head"><span class="dfc-icon"><svg viewBox="0 0 20 20" fill="none" stroke="#777" stroke-width="1.4"><rect x="3" y="4" width="14" height="12" rx="2.2"/><path d="M3 8.2h14M8 8.2V16"/></svg></span>dim_employee</div><div class="dfc-meta">Dimension</div></div>
+        <div class="dfc-card"><div class="dfc-head"><span class="dfc-icon"><svg viewBox="0 0 20 20" fill="none" stroke="#777" stroke-width="1.4"><rect x="3" y="4" width="14" height="12" rx="2.2"/><path d="M3 8.2h14M8 8.2V16"/></svg></span>dim_date</div><div class="dfc-meta">Dimension</div></div>
+        <div class="dfc-card"><div class="dfc-head"><span class="dfc-icon"><svg viewBox="0 0 20 20" fill="none" stroke="#777" stroke-width="1.4"><rect x="3" y="4" width="14" height="12" rx="2.2"/><path d="M3 8.2h14M8 8.2V16"/></svg></span>dim_geography</div><div class="dfc-meta">Dimension</div></div>
+        <div class="dfc-card"><div class="dfc-head"><span class="dfc-icon"><svg viewBox="0 0 20 20" fill="none" stroke="#777" stroke-width="1.4"><rect x="3" y="4" width="14" height="12" rx="2.2"/><path d="M3 8.2h14M8 8.2V16"/></svg></span>dim_sales_territory</div><div class="dfc-meta">Dimension</div></div>
+        <div class="dfc-card"><div class="dfc-head"><span class="dfc-icon"><svg viewBox="0 0 20 20" fill="none" stroke="#777" stroke-width="1.4"><rect x="3" y="4" width="14" height="12" rx="2.2"/><path d="M3 8.2h14M8 8.2V16"/></svg></span>dim_product_category</div><div class="dfc-meta">Dimension</div></div>
+        <div class="dfc-card"><div class="dfc-head"><span class="dfc-icon"><svg viewBox="0 0 20 20" fill="none" stroke="#777" stroke-width="1.4"><rect x="3" y="4" width="14" height="12" rx="2.2"/><path d="M3 8.2h14M8 8.2V16"/></svg></span>dim_product_subcategory</div><div class="dfc-meta">Dimension</div></div>
+        <div class="dfc-card"><div class="dfc-head"><span class="dfc-icon"><svg viewBox="0 0 20 20" fill="none" stroke="#777" stroke-width="1.4"><rect x="3" y="4" width="14" height="12" rx="2.2"/><path d="M3 8.2h14M8 8.2V16"/></svg></span>dim_reseller</div><div class="dfc-meta">Dimension</div></div>
+        <div class="dfc-card"><div class="dfc-head"><span class="dfc-icon"><svg viewBox="0 0 20 20" fill="none" stroke="#777" stroke-width="1.4"><rect x="3" y="4" width="14" height="12" rx="2.2"/><path d="M3 8.2h14M8 8.2V16"/></svg></span>fact_sales</div><div class="dfc-meta">Fact</div></div>
+        <div class="dfc-card"><div class="dfc-head"><span class="dfc-icon"><svg viewBox="0 0 20 20" fill="none" stroke="#777" stroke-width="1.4"><rect x="3" y="4" width="14" height="12" rx="2.2"/><path d="M3 8.2h14M8 8.2V16"/></svg></span>fact_inventory</div><div class="dfc-meta">Fact</div></div>
+        <div class="dfc-card"><div class="dfc-head"><span class="dfc-icon"><svg viewBox="0 0 20 20" fill="none" stroke="#777" stroke-width="1.4"><rect x="3" y="4" width="14" height="12" rx="2.2"/><path d="M3 8.2h14M8 8.2V16"/></svg></span>fact_returns</div><div class="dfc-meta">Fact</div></div>
+
+        <div id="dfc-slot">
+          <div class="dfc-card" id="dfc-product">
+            <div class="dfc-head"><span class="dfc-icon"><svg viewBox="0 0 20 20" fill="none" stroke="#777" stroke-width="1.4"><rect x="3" y="4" width="14" height="12" rx="2.2"/><path d="M3 8.2h14M8 8.2V16"/></svg></span><span data-var-text="product_name">dim_product</span></div>
+            <div class="dfc-meta" data-var-text="product_meta">Dimension &#183; 4 columns</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      const cards = gsap.utils.toArray("#dfc-stack > .dfc-card");
+
+      tl.set("#dfc-stack", { autoAlpha: 1 }, 0);
+      tl.fromTo(cards,
+        { autoAlpha: 0, y: 18 },
+        { autoAlpha: 1, y: 0, duration: 0.34, ease: "power3.out", stagger: 0.045 }, 0);
+      tl.fromTo("#dfc-slot",
+        { autoAlpha: 0, y: 18 },
+        { autoAlpha: 1, y: 0, duration: 0.34, ease: "power3.out" }, 0.5);
+
+      const fillAt = 0.9;
+
+      tl.fromTo("#dfc-product",
+        { autoAlpha: 0, scale: 0.97, y: 8 },
+        { autoAlpha: 1, scale: 1, y: 0, duration: 0.42, ease: "back.out(1.6)" }, fillAt);
+      tl.fromTo("#dfc-product",
+        { backgroundColor: "#ededed" },
+        { backgroundColor: "#e4e4e4", duration: 0.2, ease: "sine.inOut", yoyo: true, repeat: 1 }, fillAt + 0.46);
+
+      window.__timelines["dim-fact-catalog"] = tl;
+    })();
+  </script>
+</template>

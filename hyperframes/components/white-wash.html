@@ -1,0 +1,28 @@
+<!--
+  Soft light bloom used at the prompt -> chat cut. Same stage colour as
+  light-stage.html and post-dictation.html, so the swap reads as light,
+  not as a dark/light background jump.
+-->
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(1200px 760px at 50% 34%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 72%),
+        #f6f6f6;
+    }
+  </style>
+
+  <div id="root" data-composition-id="white-wash" data-width="1920" data-height="1080"></div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#root", { opacity: 0 }, { opacity: 0.92, duration: 0.18, ease: "power2.out" }, 0);
+      tl.to("#root", { opacity: 0, duration: 0.52, ease: "power2.inOut" }, 0.32);
+      window.__timelines["white-wash"] = tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,324 @@
+<!--
+  Dictation Prompt — AI composer box with a live dictation waveform.
+
+  Layout follows the screen recording (Mistral-style chat input): [+] button,
+  context path chip, waveform on the right, typed sentence below. No logo,
+  no colored file pills, no footer row, send button on the right, longer text.
+
+  Style matches compositions/components/post-dictation.html (same light system):
+  #f6f6f6 stage, white #fdfdfd card, 1px #e7e7e7 hairline, Inter 500,
+  #0e0e0e ink, JetBrains Mono for paths, soft low-opacity shadows.
+  Place it on the same light stage so it cuts together with the chat scene.
+
+  Mount it (timing lives on the host, not in here):
+    <div id="dictation-prompt"
+         data-composition-id="dictation-prompt"
+         data-composition-src="compositions/components/dictation-prompt.html"
+         data-start="0" data-duration="6"
+         data-track-index="2" data-track-kind="graphics"
+         data-width="1920" data-height="1080"></div>
+
+  Editable: `prompt` (the dictated sentence) and `targetPath` (file chip)
+  are variables — set them per mount with data-variable-values, in the
+  Studio Variables panel, or by editing the defaults below.
+-->
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #dp-card {
+      position: relative;
+      width: 1200px;
+      padding: 32px 38px 34px;
+      border-radius: 38px;
+    }
+
+    /* The surface is what morphs into the chat bubble. Copy stays above it. */
+    #dp-surface {
+      position: absolute;
+      inset: 0;
+      border-radius: 38px;
+      background: #fdfdfd;
+      border: 1px solid #e7e7e7;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.035), 0 18px 44px rgba(0, 0, 0, 0.04);
+      transform-origin: 50% 50%;
+      will-change: transform, border-radius;
+    }
+
+    #dp-top,
+    #dp-body { position: relative; z-index: 1; }
+
+    #dp-top {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      height: 56px;
+    }
+
+    #dp-add {
+      width: 56px;
+      height: 56px;
+      flex: 0 0 auto;
+      border-radius: 16px;
+      background: #f4f4f4;
+      border: 1px solid #e9e9e9;
+      display: grid;
+      place-items: center;
+      color: #3a3a3a;
+    }
+
+    #dp-file {
+      height: 56px;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 0 18px;
+      border-radius: 14px;
+      background: #f4f4f4;
+      border: 1px solid #ececec;
+      color: #2a2a2a;
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, monospace;
+      font-size: 24px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    #dp-file svg {
+      color: #8d8d8d;
+      flex: 0 0 auto;
+    }
+
+    #dp-top-spacer {
+      flex: 1;
+    }
+
+    #dp-body {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      margin-top: 24px;
+    }
+
+    #dp-text .w {
+      display: inline;
+    }
+
+    #dp-text {
+      flex: 0 0 auto;
+      width: 1032px;
+      min-height: 98px;
+      font-size: 35px;
+      font-weight: 500;
+      line-height: 1.4;
+      letter-spacing: -0.012em;
+      color: #0e0e0e;
+    }
+
+    #dp-actions {
+      position: relative;
+      flex: 0 0 auto;
+      width: 68px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #dp-wave {
+      display: flex;
+      visibility: hidden;
+      opacity: 0;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+      height: 38px;
+    }
+
+    #dp-wave .bar {
+      width: 4px;
+      height: 8px;
+      border-radius: 2px;
+      background: #141414;
+    }
+
+    #dp-send {
+      width: 66px;
+      height: 66px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      background: #111111;
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+    }
+  </style>
+
+  <div
+    id="root"
+    data-composition-id="dictation-prompt"
+    data-width="1920"
+    data-height="1080"
+    data-composition-variables='[
+      {"id":"prompt","type":"string","label":"Dictation text","default":"Build the dimension product table that we have planned on the markdown."},
+      {"id":"targetPath","type":"string","label":"File path chip","default":"/home/yoda/aw-modelling"}
+    ]'
+  >
+    <div id="dp-card">
+      <div id="dp-surface"></div>
+      <div id="dp-top">
+        <div id="dp-add">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.7" stroke-linecap="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        </div>
+
+        <div id="dp-file">
+          <svg width="20" height="20" viewBox="0 0 22 22" fill="none" stroke="currentColor"
+            stroke-width="1.8" stroke-linecap="round">
+            <path d="M3 5.5h16M3 11h10M3 16.5h16" />
+          </svg>
+          <span id="dp-path" data-var-text="targetPath">/home/yoda/aw-modelling</span>
+        </div>
+
+        <div id="dp-top-spacer"></div>
+
+        <div id="dp-wave">
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+          <div class="bar"></div>
+        </div>
+      </div>
+
+      <div id="dp-body">
+        <div id="dp-text" data-var-text="prompt">Build the dimension product table that we have planned on the markdown.</div>
+
+        <div id="dp-actions">
+          <div id="dp-send">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 19V5M6 11l6-6 6 6" />
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+
+      // Text comes from the `prompt` variable, then gets split into word spans.
+      // Retime WORDS if you retype the sentence (12 words = 12 timings).
+      const el = document.getElementById("dp-text");
+      const vars = window.__hyperframes && window.__hyperframes.getVariables
+        ? window.__hyperframes.getVariables()
+        : {};
+      const text = (vars.prompt || el.textContent).trim();
+      el.textContent = "";
+      const words = text.split(/\s+/);
+      words.forEach((word, i) => {
+        const span = document.createElement("span");
+        span.className = "w";
+        span.textContent = word;
+        el.appendChild(span);
+        if (i < words.length - 1) el.appendChild(document.createTextNode(" "));
+      });
+      const spans = Array.from(el.querySelectorAll(".w"));
+
+      // Word on-sets from the take (seconds).
+      const WORDS = [0.87, 1.19, 1.33, 1.53, 1.79, 2.03, 2.33, 2.45, 2.51, 2.75, 2.95, 2.99];
+      const times = spans.length === WORDS.length
+        ? WORDS
+        : spans.map((_, i) => 0.87 + (2.99 - 0.87) * (i / Math.max(1, spans.length - 1)));
+
+      gsap.set(spans, { autoAlpha: 0 });
+
+      tl.fromTo("#dp-card",
+        { autoAlpha: 0, y: 14, scale: 0.988 },
+        { autoAlpha: 1, y: 0, scale: 1, duration: 0.45, ease: "power3.out" }, 0);
+
+      tl.to("#dp-wave", { autoAlpha: 1, duration: 0.12, ease: "none" }, 0.8);
+
+      spans.forEach((span, i) => {
+        tl.set(span, { autoAlpha: 1 }, times[i]);
+      });
+
+      // Bar heights sampled from the recording's amplitude (15 fps).
+      const BARS = [
+      [8.1,30.6,34,13.8,31.5,29.2,27.1,34,14.9,23.8,24.1,27.8,13,17,34,32.2,15.5,30.7,20.7,28.5,23.3,30.6,26,10.9,15.4,29.9,24.6,28.5,25.8,23.2,31.7,26,9.2,15.7,27.5,24.8,20.1,9.8],
+      [34,28.5,17.3,14.5,34,31.8,29.4,17.6,22.4,31.6,24.5,8.7,25.3,33.3,19.3,28.3,27.8,21.3,25.5,24.7,30.2,15.1,9.3,26.3,28.9,24.5,28.3,26.4,27.4,33.5,16.7,8.7,32.3,23.7,21.5,14.3,9.7,12.9],
+      [13.8,31.5,29.2,27.1,34,14.9,23.8,24.1,27.8,13,17,34,32.2,15.5,30.7,20.7,28.5,23.3,30.6,26,10.9,15.4,29.9,24.6,28.5,25.8,23.2,31.7,26,9.2,15.7,27.5,24.8,20.1,9.8,11.7,10.6,9.8],
+      [14.5,34,31.8,29.4,17.6,22.4,31.6,24.5,8.7,25.3,33.3,19.3,28.3,27.8,21.3,25.5,24.7,30.2,15.1,9.3,26.3,28.9,24.5,28.3,26.4,27.4,33.5,16.7,8.7,32.3,23.7,21.5,14.3,9.7,12.9,10.1,9.3,8.8],
+      [27.1,34,14.9,23.8,24.1,27.8,13,17,34,32.2,15.5,30.7,20.7,28.5,23.3,30.6,26,10.9,15.4,29.9,24.6,28.5,25.8,23.2,31.7,26,9.2,15.7,27.5,24.8,20.1,9.8,11.7,10.6,9.8,10.4,11.7,8],
+      [29.4,17.6,22.4,31.6,24.5,8.7,25.3,33.3,19.3,28.3,27.8,21.3,25.5,24.7,30.2,15.1,9.3,26.3,28.9,24.5,28.3,26.4,27.4,33.5,16.7,8.7,32.3,23.7,21.5,14.3,9.7,12.9,10.1,9.3,8.8,10.3,8,8],
+      [23.8,24.1,27.8,13,17,34,32.2,15.5,30.7,20.7,28.5,23.3,30.6,26,10.9,15.4,29.9,24.6,28.5,25.8,23.2,31.7,26,9.2,15.7,27.5,24.8,20.1,9.8,11.7,10.6,9.8,10.4,11.7,8,8,8,8],
+      [31.6,24.5,8.7,25.3,33.3,19.3,28.3,27.8,21.3,25.5,24.7,30.2,15.1,9.3,26.3,28.9,24.5,28.3,26.4,27.4,33.5,16.7,8.7,32.3,23.7,21.5,14.3,9.7,12.9,10.1,9.3,8.8,10.3,8,8,8,8,8],
+      [13,17,34,32.2,15.5,30.7,20.7,28.5,23.3,30.6,26,10.9,15.4,29.9,24.6,28.5,25.8,23.2,31.7,26,9.2,15.7,27.5,24.8,20.1,9.8,11.7,10.6,9.8,10.4,11.7,8,8,8,8,8,8,8],
+      [25.3,33.3,19.3,28.3,27.8,21.3,25.5,24.7,30.2,15.1,9.3,26.3,28.9,24.5,28.3,26.4,27.4,33.5,16.7,8.7,32.3,23.7,21.5,14.3,9.7,12.9,10.1,9.3,8.8,10.3,8,8,8,8,8,8,8,8],
+      [32.2,15.5,30.7,20.7,28.5,23.3,30.6,26,10.9,15.4,29.9,24.6,28.5,25.8,23.2,31.7,26,9.2,15.7,27.5,24.8,20.1,9.8,11.7,10.6,9.8,10.4,11.7,8,8,8,8,8,8,8,8,8,8],
+      [28.3,27.8,21.3,25.5,24.7,30.2,15.1,9.3,26.3,28.9,24.5,28.3,26.4,27.4,33.5,16.7,8.7,32.3,23.7,21.5,14.3,9.7,12.9,10.1,9.3,8.8,10.3,8,8,8,8,8,8,8,8,8,8,8],
+      [20.7,28.5,23.3,30.6,26,10.9,15.4,29.9,24.6,28.5,25.8,23.2,31.7,26,9.2,15.7,27.5,24.8,20.1,9.8,11.7,10.6,9.8,10.4,11.7,8,8,8,8,8,8,8,8,8,8,8,8.1,8.1],
+      [25.5,24.7,30.2,15.1,9.3,26.3,28.9,24.5,28.3,26.4,27.4,33.5,16.7,8.7,32.3,23.7,21.5,14.3,9.7,12.9,10.1,9.3,8.8,10.3,8,8,8,8,8,8,8,8,8,8,8,8.1,8.1,34],
+      [30.6,26,10.9,15.4,29.9,24.6,28.5,25.8,23.2,31.7,26,9.2,15.7,27.5,24.8,20.1,9.8,11.7,10.6,9.8,10.4,11.7,8,8,8,8,8,8,8,8,8,8,8,8.1,8.1,30.6,34,13.8],
+      [15.1,9.3,26.3,28.9,24.5,28.3,26.4,27.4,33.5,16.7,8.7,32.3,23.7,21.5,14.3,9.7,12.9,10.1,9.3,8.8,10.3,8,8,8,8,8,8,8,8,8,8,8,8.1,8.1,34,28.5,17.3,14.5],
+      [15.4,29.9,24.6,28.5,25.8,23.2,31.7,26,9.2,15.7,27.5,24.8,20.1,9.8,11.7,10.6,9.8,10.4,11.7,8,8,8,8,8,8,8,8,8,8,8,8.1,8.1,30.6,34,13.8,31.5,29.2,27.1],
+      [28.9,24.5,28.3,26.4,27.4,33.5,16.7,8.7,32.3,23.7,21.5,14.3,9.7,12.9,10.1,9.3,8.8,10.3,8,8,8,8,8,8,8,8,8,8,8,8.1,8.1,34,28.5,17.3,14.5,34,31.8,29.4],
+      [28.5,25.8,23.2,31.7,26,9.2,15.7,27.5,24.8,20.1,9.8,11.7,10.6,9.8,10.4,11.7,8,8,8,8,8,8,8,8,8,8,8,8.1,8.1,30.6,34,13.8,31.5,29.2,27.1,34,14.9,23.8],
+      [26.4,27.4,33.5,16.7,8.7,32.3,23.7,21.5,14.3,9.7,12.9,10.1,9.3,8.8,10.3,8,8,8,8,8,8,8,8,8,8,8,8.1,8.1,34,28.5,17.3,14.5,34,31.8,29.4,17.6,22.4,31.6],
+      [31.7,26,9.2,15.7,27.5,24.8,20.1,9.8,11.7,10.6,9.8,10.4,11.7,8,8,8,8,8,8,8,8,8,8,8,8.1,8.1,30.6,34,13.8,31.5,29.2,27.1,34,14.9,23.8,24.1,27.8,13],
+      [16.7,8.7,32.3,23.7,21.5,14.3,9.7,12.9,10.1,9.3,8.8,10.3,8,8,8,8,8,8,8,8,8,8,8,8.1,8.1,34,28.5,17.3,14.5,34,31.8,29.4,17.6,22.4,31.6,24.5,8.7,25.3]
+      ];
+      const barEls = gsap.utils.toArray("#dp-wave .bar");
+      const step = 1 / 15;
+      BARS.forEach((series, b) => {
+        series.forEach((h, k) => {
+          tl.to(barEls[b], { height: h, duration: step, ease: "none" }, 0.82 + k * step);
+        });
+      });
+
+      tl.to("#dp-wave", { autoAlpha: 0, duration: 0.14, ease: "none" }, 3.28);
+      tl.to("#dp-send", { scale: 0.9, duration: 0.09, ease: "power2.in" }, 3.4);
+      tl.to("#dp-send", { scale: 1, duration: 0.32, ease: "back.out(2.6)" }, 3.49);
+
+      /* card -> chat bubble: chrome leaves, surface shrinks and travels */
+      tl.to("#dp-top", { autoAlpha: 0, y: -10, duration: 0.28, ease: "power2.in" }, 3.44);
+      tl.to("#dp-actions", { autoAlpha: 0, scale: 0.82, duration: 0.24, ease: "power2.in" }, 3.44);
+      tl.to("#dp-surface", {
+        x: 98,
+        scaleX: 0.901,
+        scaleY: 0.615,
+        borderRadius: 34,
+        duration: 0.56,
+        ease: "power3.inOut"
+      }, 3.44);
+      tl.to("#dp-text", {
+        x: 156,
+        y: -41,
+        width: 1003,
+        fontSize: 34.5,
+        lineHeight: 1.34,
+        transformOrigin: "0% 0%",
+        duration: 0.56,
+        ease: "power3.inOut"
+      }, 3.44);
+
+      window.__timelines["dictation-prompt"] = tl;
+    })();
+  </script>
+</template>

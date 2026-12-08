@@ -1,0 +1,316 @@
+<!--
+  Result Table — the rows a query returns, drawn in the dictation-chat style.
+
+  Third beat of the family: composer (dictation-prompt) → chat + schema
+  (post-dictation) → rows (this). Same stage, same 1200px column, same
+  hairlines and type scale, so the three cards cut together without a jump.
+
+  Mount it (timing lives on the host, not in here):
+    <div id="result-table"
+         data-composition-id="result-table"
+         data-composition-src="compositions/components/result-table.html"
+         data-start="0" data-duration="3.2"
+         data-track-index="2" data-track-kind="graphics"
+         data-width="1920" data-height="1080"></div>
+
+  Editable: `table_name`, `table_meta` and `footer_meta` are variables.
+  Rows are plain HTML — edit a .rt-row when the query changes, and keep the
+  columns matching the schema card in post-dictation.html.
+
+  The light stage is #rt-stage; delete it to drop the card over your own
+  background. Style spec: STYLE-dictation-chat.md
+-->
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #rt-stage {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(1200px 760px at 50% 34%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 72%),
+        radial-gradient(900px 620px at 78% 92%, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 70%),
+        #f6f6f6;
+    }
+
+    #rt-card {
+      position: relative;
+      width: 1200px;
+      border-radius: 26px;
+      background: #fdfdfd;
+      border: 1px solid #e8e8e8;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.035), 0 16px 40px rgba(0, 0, 0, 0.03);
+      overflow: hidden;
+    }
+
+    /* ---------- head ---------- */
+    #rt-head {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      padding: 22px 28px 20px;
+    }
+    #rt-head-icon {
+      width: 40px;
+      height: 40px;
+      flex: 0 0 auto;
+      border-radius: 11px;
+      background: #f2f2f2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #rt-head-icon svg { width: 20px; height: 20px; }
+    #rt-name {
+      font-family: "JetBrains Mono", Menlo, monospace;
+      font-size: 26px;
+      line-height: 1;
+      letter-spacing: -0.025em;
+      color: #161616;
+    }
+    #rt-meta {
+      margin-left: auto;
+      font-size: 13px;
+      line-height: 1;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #6f6f6f;
+      white-space: nowrap;
+    }
+    #rt-rule {
+      height: 1px;
+      margin: 0 28px;
+      background: #ededed;
+      transform-origin: 0 50%;
+    }
+
+    /* ---------- grid ---------- */
+    #rt-cols,
+    .rt-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.1fr 0.9fr;
+      gap: 24px;
+      align-items: center;
+    }
+    #rt-cols {
+      padding: 14px 40px 8px;
+      font-size: 12px;
+      line-height: 1;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: #6f6f6f;
+    }
+    #rt-cols span:nth-child(3),
+    #rt-cols span:nth-child(4),
+    .rt-cell.num { text-align: right; }
+
+    .rt-row {
+      height: 44px;
+      margin: 0 16px;
+      padding: 0 12px;
+      border-radius: 10px;
+    }
+    .rt-row + .rt-row { box-shadow: inset 0 1px 0 #f2f2f2; }
+
+    .rt-cell {
+      font-family: "JetBrains Mono", Menlo, monospace;
+      font-size: 23px;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: #2a2a2a;
+      white-space: nowrap;
+    }
+    .rt-cell.dim {
+      font-size: 22px;
+      letter-spacing: -0.01em;
+      color: #6a6a6a;
+    }
+    .rt-cell.num { color: #161616; }
+    .rt-cell .rt-pk {
+      font-family: "Inter", sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 0.1em;
+      color: #5f5f5f;
+      background: #f1f1f1;
+      border-radius: 5px;
+      padding: 4px 6px 3px;
+      margin-left: 10px;
+      vertical-align: 2px;
+    }
+
+    /* ---------- footer ---------- */
+    #rt-foot {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+      padding: 14px 40px 18px;
+      box-shadow: inset 0 1px 0 #f2f2f2;
+      font-size: 12px;
+      line-height: 1;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #6f6f6f;
+    }
+    #rt-foot-spacer { flex: 1; }
+    #rt-ok {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #4f7a5c;
+    }
+    #rt-ok svg { width: 16px; height: 16px; }
+    #rt-ms {
+      font-family: "JetBrains Mono", Menlo, monospace;
+      font-size: 13px;
+      letter-spacing: 0;
+      text-transform: none;
+      color: #707070;
+    }
+  </style>
+
+  <div
+    id="root"
+    data-composition-id="result-table"
+    data-width="1920"
+    data-height="1080"
+    data-composition-variables='[
+      {"id":"table_name","type":"string","label":"Table name","default":"dim_product"},
+      {"id":"table_meta","type":"string","label":"Table meta line","default":"RESULT &#183; 6 ROWS"},
+      {"id":"footer_meta","type":"string","label":"Query time","default":"214 ms"}
+    ]'
+  >
+    <div id="rt-stage"></div>
+
+    <div id="rt-card">
+      <div id="rt-head">
+        <div id="rt-head-icon">
+          <svg viewBox="0 0 20 20" fill="none" stroke="#777" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">
+            <rect x="3" y="4" width="14" height="12" rx="2.2" />
+            <path d="M3 8.2h14M3 12.4h14M8 8.2V16M13 8.2V16" />
+          </svg>
+        </div>
+        <div id="rt-name" data-var-text="table_name">dim_product</div>
+        <div id="rt-meta" data-var-text="table_meta">RESULT &#183; 6 ROWS</div>
+      </div>
+
+      <div id="rt-rule"></div>
+
+      <div id="rt-cols">
+        <span>product_sk</span>
+        <span>product_id</span>
+        <span>price</span>
+        <span>quantity</span>
+      </div>
+
+      <div class="rt-row">
+        <div class="rt-cell">1 <span class="rt-pk">PK</span></div>
+        <div class="rt-cell">781</div>
+        <div class="rt-cell num">1,299.00</div>
+        <div class="rt-cell num">18</div>
+      </div>
+      <div class="rt-row">
+        <div class="rt-cell">2</div>
+        <div class="rt-cell">782</div>
+        <div class="rt-cell num">899.00</div>
+        <div class="rt-cell num">42</div>
+      </div>
+      <div class="rt-row">
+        <div class="rt-cell">3</div>
+        <div class="rt-cell">783</div>
+        <div class="rt-cell num">54.00</div>
+        <div class="rt-cell num">210</div>
+      </div>
+      <div class="rt-row">
+        <div class="rt-cell">4</div>
+        <div class="rt-cell">784</div>
+        <div class="rt-cell num">1,199.00</div>
+        <div class="rt-cell num">7</div>
+      </div>
+      <div class="rt-row">
+        <div class="rt-cell">5</div>
+        <div class="rt-cell">785</div>
+        <div class="rt-cell num">249.00</div>
+        <div class="rt-cell num">64</div>
+      </div>
+      <div class="rt-row">
+        <div class="rt-cell">6</div>
+        <div class="rt-cell">786</div>
+        <div class="rt-cell num">1,899.00</div>
+        <div class="rt-cell num">12</div>
+      </div>
+
+      <div id="rt-foot">
+        <div id="rt-ok">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 10.5l3.7 3.7L16 5.6" />
+          </svg>
+          <span>query ok</span>
+        </div>
+        <div id="rt-foot-spacer"></div>
+        <div id="rt-ms" data-var-text="footer_meta">214 ms</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+
+      const rows = gsap.utils.toArray(".rt-row");
+      const cols = gsap.utils.toArray("#rt-cols span");
+
+      gsap.set(rows, { backgroundColor: "rgba(0,0,0,0)" });
+
+      tl.fromTo("#rt-card",
+        { autoAlpha: 0, y: 18, scale: 0.99, filter: "blur(8px)" },
+        { autoAlpha: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.42, ease: "power3.out" }, 0.1);
+
+      tl.fromTo("#rt-head",
+        { autoAlpha: 0, y: 6 },
+        { autoAlpha: 1, y: 0, duration: 0.2, ease: "power2.out" }, 0.24);
+
+      tl.fromTo("#rt-rule",
+        { scaleX: 0 },
+        { scaleX: 1, duration: 0.3, ease: "power2.inOut" }, 0.3);
+
+      tl.fromTo(cols,
+        { autoAlpha: 0 },
+        { autoAlpha: 1, duration: 0.18, stagger: 0.04 }, 0.36);
+
+      tl.fromTo(rows,
+        { autoAlpha: 0, y: 6, filter: "blur(4px)" },
+        { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 0.22, ease: "power2.out", stagger: 0.055 }, 0.46);
+
+      // One reading pass down the rows, then back to plain paper.
+      tl.to(rows, {
+        backgroundColor: "#f8f8f8",
+        duration: 0.12,
+        ease: "sine.inOut",
+        stagger: 0.06,
+        yoyo: true,
+        repeat: 1
+      }, 1.28);
+
+      tl.fromTo("#rt-foot",
+        { autoAlpha: 0, y: 6 },
+        { autoAlpha: 1, y: 0, duration: 0.24, ease: "power2.out" }, 2.24);
+
+      tl.fromTo("#rt-ok",
+        { autoAlpha: 0, x: -4 },
+        { autoAlpha: 1, x: 0, duration: 0.22, ease: "power2.out" }, 2.34);
+
+      window.__timelines["result-table"] = tl;
+    })();
+  </script>
+</template>

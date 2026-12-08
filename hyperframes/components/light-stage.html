@@ -1,0 +1,26 @@
+<!--
+  Light stage that matches post-dictation.html exactly. Mount it under the
+  dictation prompt so the prompt and the chat share one background.
+-->
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(1200px 760px at 50% 34%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 72%),
+        radial-gradient(900px 620px at 78% 92%, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 70%),
+        #f6f6f6;
+    }
+  </style>
+
+  <div id="root" data-composition-id="light-stage" data-width="1920" data-height="1080"></div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#root", { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "power2.out" }, 0);
+      window.__timelines["light-stage"] = tl;
+    })();
+  </script>
+</template>

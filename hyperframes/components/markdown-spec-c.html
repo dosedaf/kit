@@ -1,0 +1,238 @@
+<!--
+  Markdown Spec (C · Stack) — narrow card, two lines per column.
+
+  Name and type on the first line, source and role underneath in small muted
+  mono. No headers, no rules: the smallest footprint of the three. 640px wide.
+
+  Same light system as dictation-prompt.html and post-dictation.html:
+  #f6f6f6 stage, #fdfdfd card, 1px #e7e7e7 hairline, Inter 500,
+  JetBrains Mono for identifiers, #0e0e0e ink, #6f6f6f meta, soft shadows.
+
+  Mount it (timing lives on the host, not in here):
+    <div id="markdown-spec-c"
+         data-composition-id="markdown-spec-c"
+         data-composition-src="compositions/components/markdown-spec-c.html"
+         data-start="0" data-duration="4.6"
+         data-track-index="1" data-track-kind="graphics"
+         data-width="1920" data-height="1080"></div>
+
+  Editable: `file_name`, `title`, `grain` are variables; rows are HTML.
+-->
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #md-stage {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(1200px 760px at 50% 34%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 72%),
+        radial-gradient(900px 620px at 78% 92%, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 70%),
+        #f6f6f6;
+    }
+
+    #md-card {
+      position: relative;
+      width: 640px;
+      padding: 30px 34px 34px;
+      border-radius: 34px;
+      background: #fdfdfd;
+      border: 1px solid #e7e7e7;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.035), 0 18px 44px rgba(0, 0, 0, 0.04);
+      will-change: transform;
+    }
+
+    #md-file {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, monospace;
+      font-size: 13.5px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      color: #6f6f6f;
+    }
+    #md-file svg { color: #a6a6a6; flex: 0 0 auto; }
+
+    #md-rule {
+      height: 1px;
+      margin-top: 11px;
+      background: #ededed;
+      transform-origin: 0 50%;
+    }
+
+    #md-h1 {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      margin-top: 22px;
+    }
+    #md-h1 .md-mark {
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, monospace;
+      font-weight: 400;
+      font-size: 20px;
+      line-height: 1;
+      color: #6f6f6f;
+      letter-spacing: -0.04em;
+      user-select: none;
+    }
+    #md-title {
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, monospace;
+      font-size: 31px;
+      font-weight: 500;
+      line-height: 1.05;
+      letter-spacing: -0.035em;
+      color: #0e0e0e;
+    }
+
+    #md-grain {
+      margin-top: 10px;
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 1.45;
+      letter-spacing: -0.005em;
+      color: #6f6f6f;
+    }
+
+    /* ---------- stacked rows ---------- */
+    #md-cols { margin-top: 26px; }
+
+    .md-row { padding: 9px 0; }
+    .md-row-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .md-row-name {
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, monospace;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+      color: #1a1a1a;
+    }
+    .md-row-type {
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, monospace;
+      font-size: 14px;
+      letter-spacing: -0.01em;
+      color: #6f6f6f;
+      white-space: nowrap;
+    }
+    .md-row-sub {
+      margin-top: 3px;
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, monospace;
+      font-size: 12.5px;
+      letter-spacing: -0.005em;
+      color: #6f6f6f;
+    }
+    .md-dot { color: #6f6f6f; margin: 0 7px; }
+    .md-role {
+      font-family: "Inter", sans-serif;
+      font-size: 9px;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+  </style>
+
+  <div
+    id="root"
+    data-composition-id="markdown-spec-c"
+    data-width="1920"
+    data-height="1080"
+    data-composition-variables='[
+      {"id":"file_name","type":"string","label":"File name","default":"dim_product.md"},
+      {"id":"title","type":"string","label":"Title","default":"dim_product"},
+      {"id":"grain","type":"string","label":"Grain","default":"One row per product."}
+    ]'
+  >
+    <div id="md-stage"></div>
+
+    <div id="md-card">
+      <div id="md-file">
+        <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+          stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 2.5h6.5L15.5 6.5v11H5z" />
+          <path d="M11.5 2.5v4h4" />
+        </svg>
+        <span data-var-text="file_name">dim_product.md</span>
+      </div>
+      <div id="md-rule"></div>
+
+      <div id="md-h1">
+        <span class="md-mark">#</span>
+        <span id="md-title" data-var-text="title">dim_product</span>
+      </div>
+
+      <div id="md-grain" data-var-text="grain">One row per product.</div>
+
+      <div id="md-cols">
+        <div class="md-row">
+          <div class="md-row-top"><span class="md-row-name">product_sk</span><span class="md-row-type">INTEGER</span></div>
+          <div class="md-row-sub">generated<span class="md-dot">·</span><span class="md-role">pk</span></div>
+        </div>
+        <div class="md-row">
+          <div class="md-row-top"><span class="md-row-name">product_id</span><span class="md-row-type">INTEGER</span></div>
+          <div class="md-row-sub">Product.ProductID<span class="md-dot">·</span><span class="md-role">key</span></div>
+        </div>
+        <div class="md-row">
+          <div class="md-row-top"><span class="md-row-name">price</span><span class="md-row-type">DECIMAL(10,2)</span></div>
+          <div class="md-row-sub">Product.ListPrice<span class="md-dot">·</span><span class="md-role">attribute</span></div>
+        </div>
+        <div class="md-row">
+          <div class="md-row-top"><span class="md-row-name">quantity</span><span class="md-row-type">INTEGER</span></div>
+          <div class="md-row-sub">derived<span class="md-dot">·</span><span class="md-role">attribute</span></div>
+        </div>
+        <div class="md-row">
+          <div class="md-row-top"><span class="md-row-name">rowguid</span><span class="md-row-type">UNIQUEIDENTIFIER</span></div>
+          <div class="md-row-sub">Product.rowguid<span class="md-dot">·</span><span class="md-role">dropped</span></div>
+        </div>
+        <div class="md-row">
+          <div class="md-row-top"><span class="md-row-name">modified_date</span><span class="md-row-type">DATETIME</span></div>
+          <div class="md-row-sub">Product.ModifiedDate<span class="md-dot">·</span><span class="md-role">dropped</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+
+      gsap.set("#md-rule", { scaleX: 0 });
+      gsap.set(["#md-file", "#md-h1", "#md-grain"], { autoAlpha: 0 });
+      gsap.set(".md-row", { autoAlpha: 0 });
+
+      tl.fromTo("#md-stage", { opacity: 0.9 }, { opacity: 1, duration: 0.35, ease: "none" }, 0);
+      tl.fromTo("#md-card",
+        { autoAlpha: 0, y: 14, scale: 0.988, filter: "blur(6px)" },
+        { autoAlpha: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.46, ease: "power3.out" }, 0);
+
+      tl.fromTo("#md-file",
+        { autoAlpha: 0, y: 6 },
+        { autoAlpha: 1, y: 0, duration: 0.3, ease: "power2.out" }, 0.08);
+      tl.to("#md-rule", { scaleX: 1, duration: 0.5, ease: "power2.inOut" }, 0.18);
+      tl.fromTo("#md-h1",
+        { autoAlpha: 0, y: 8 },
+        { autoAlpha: 1, y: 0, duration: 0.34, ease: "power3.out" }, 0.26);
+      tl.fromTo("#md-grain",
+        { autoAlpha: 0, y: 6 },
+        { autoAlpha: 1, y: 0, duration: 0.3, ease: "power2.out" }, 0.4);
+
+      tl.to(".md-row", {
+        autoAlpha: 1, duration: 0.3, ease: "power2.out", stagger: 0.07
+      }, 0.58);
+
+      tl.to("#md-card", { scale: 1.006, duration: 2.2, ease: "sine.inOut" }, 2.2);
+
+      window.__timelines["markdown-spec-c"] = tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,23 @@
+<!--
+  Demo scene for compositions/components/post-dictation.html.
+  Mounted in index.html at 19s, directly after the prompt box (15–19s).
+-->
+<template>
+  <div id="root" data-composition-id="post-dictation-demo" data-width="1920" data-height="1080">
+    <div
+      id="post-dictation"
+      data-composition-id="post-dictation"
+      data-composition-src="components/post-dictation.html"
+      data-start="0"
+      data-duration="2.5"
+      data-width="1920"
+      data-height="1080"
+      data-track-kind="graphics"
+    ></div>
+  </div>
+
+  <script>
+    window.__timelines = window.__timelines || {};
+    window.__timelines["post-dictation-demo"] = gsap.timeline({ paused: true });
+  </script>
+</template>

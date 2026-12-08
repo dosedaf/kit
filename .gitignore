@@ -1,0 +1,18 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+
+# HyperFrames / Node build state
+node_modules/
+.hyperframes/
+.thumbnails/
+.venv/
+*.log
+
+# Render output and caches
+renders/
+*.mp4
+*.mov
+*.webm
+*.png.tmp
+.waveform-cache/

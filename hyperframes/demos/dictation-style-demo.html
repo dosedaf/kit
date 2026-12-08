@@ -1,0 +1,62 @@
+<!--
+  Dictation style demo — the three beats from STYLE-dictation-chat.md in one
+  pass, so the cut, the shared 1200px column and the type scale can be judged
+  together:
+
+    0.0–3.9s   composer + live waveform   (dictation-prompt)
+    3.9–6.4s   chat reply + schema card    (post-dictation)
+    6.4–9.6s   query result rows           (result-table)  ← new
+
+  Mount it in index.html to check, then cut the beats you want into the film:
+
+    <div id="dictation-style-demo" data-composition-id="dictation-style-demo"
+         data-composition-src="compositions/dictation-style-demo.html"
+         data-start="0" data-duration="9.6"
+         data-track-index="1" data-track-kind="graphics"
+         data-width="1920" data-height="1080"></div>
+-->
+<template>
+  <style>
+    #root { background: #f6f6f6; }
+  </style>
+
+  <div id="root" data-composition-id="dictation-style-demo" data-width="1920" data-height="1080">
+    <div
+      id="demo-composer"
+      data-composition-id="dictation-prompt"
+      data-composition-src="compositions/components/dictation-prompt.html"
+      data-start="0"
+      data-duration="3.9"
+      data-width="1920"
+      data-height="1080"
+      data-track-kind="graphics"
+    ></div>
+
+    <div
+      id="demo-chat"
+      data-composition-id="post-dictation"
+      data-composition-src="compositions/components/post-dictation.html"
+      data-start="3.9"
+      data-duration="2.5"
+      data-width="1920"
+      data-height="1080"
+      data-track-kind="graphics"
+    ></div>
+
+    <div
+      id="demo-result"
+      data-composition-id="result-table"
+      data-composition-src="compositions/components/result-table.html"
+      data-start="6.4"
+      data-duration="3.2"
+      data-width="1920"
+      data-height="1080"
+      data-track-kind="graphics"
+    ></div>
+  </div>
+
+  <script>
+    window.__timelines = window.__timelines || {};
+    window.__timelines["dictation-style-demo"] = gsap.timeline({ paused: true });
+  </script>
+</template>

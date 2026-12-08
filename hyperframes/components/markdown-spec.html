@@ -1,0 +1,464 @@
+<!--
+  Markdown Spec — the rendered markdown sheet the agent reads before it builds.
+
+  One window only (no chat pane, no split view): minimal chrome, a filename,
+  and the markdown document itself, with its syntax marks (#, ##, -) in a
+  faint gutter so it reads as a .md file at a glance. Same light system as
+  compositions/components/dictation-prompt.html and post-dictation.html:
+  #f6f6f6 stage, #fdfdfd card, 1px #e7e7e7 hairline, Inter prose,
+  JetBrains Mono for identifiers, #0e0e0e ink, #6f6f6f meta, soft shadows.
+  1200px wide so the cut card → prompt box → result card is seamless.
+
+  Mount it (timing lives on the host, not in here):
+    <div id="markdown-spec"
+         data-composition-id="markdown-spec"
+         data-composition-src="compositions/components/markdown-spec.html"
+         data-start="0" data-duration="4.6"
+         data-track-index="1" data-track-kind="graphics"
+         data-width="1920" data-height="1080"></div>
+
+  Editable: `file_name`, `title`, `subtitle`, `grain`, `attributes`,
+  `footer_left` and `footer_right` are variables. Keys and columns are plain
+  HTML — edit a .md-col-row when the model changes, so the spec still matches
+  the table card shown after the dictation.
+
+  The light stage is #md-stage; delete it to drop the sheet over your own
+  background.
+-->
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #md-stage {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(1200px 760px at 50% 34%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 72%),
+        radial-gradient(900px 620px at 78% 92%, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 70%),
+        #f6f6f6;
+    }
+
+    #md-card {
+      position: relative;
+      width: 1200px;
+      border-radius: 34px;
+      background: #fdfdfd;
+      border: 1px solid #e7e7e7;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.035), 0 18px 44px rgba(0, 0, 0, 0.04);
+      overflow: hidden;
+      will-change: transform;
+    }
+
+    /* ---------- window chrome (minimal) ---------- */
+    #md-bar {
+      height: 62px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 0 26px;
+      border-bottom: 1px solid #ededed;
+    }
+    #md-dots {
+      display: flex;
+      gap: 7px;
+      flex: 0 0 auto;
+    }
+    #md-dots i {
+      display: block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #e3e3e3;
+    }
+    #md-dots i:nth-child(2) { background: #e9e9e9; }
+    #md-dots i:nth-child(3) { background: #efefef; }
+
+    #md-name {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-left: 6px;
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, monospace;
+      font-size: 20px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      color: #2a2a2a;
+      white-space: nowrap;
+    }
+    #md-name svg {
+      color: #a6a6a6;
+      flex: 0 0 auto;
+    }
+
+    #md-preview {
+      margin-left: auto;
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: #6f6f6f;
+      white-space: nowrap;
+    }
+    #md-close {
+      width: 30px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      color: #a0a0a0;
+      flex: 0 0 auto;
+    }
+
+    /* ---------- document ---------- */
+    #md-body {
+      padding: 40px 46px 40px;
+    }
+
+    /* markdown syntax marks sit in one faint gutter */
+    .md-mark {
+      flex: 0 0 auto;
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, monospace;
+      font-weight: 400;
+      color: #b3b3b3;
+      letter-spacing: -0.04em;
+      user-select: none;
+    }
+
+    #md-h1 {
+      display: flex;
+      align-items: baseline;
+      gap: 16px;
+    }
+    #md-h1 .md-mark {
+      font-size: 30px;
+      line-height: 1;
+    }
+    #md-title {
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, monospace;
+      font-size: 42px;
+      font-weight: 500;
+      line-height: 1.05;
+      letter-spacing: -0.035em;
+      color: #0e0e0e;
+    }
+
+    #md-rule {
+      height: 1px;
+      margin-top: 20px;
+      background: #ececec;
+      transform-origin: 0 50%;
+    }
+
+    #md-subtitle {
+      margin-top: 14px;
+      font-size: 15px;
+      font-style: italic;
+      letter-spacing: 0.01em;
+      color: #6f6f6f;
+    }
+
+    .md-sec { margin-top: 30px; }
+
+    .md-h2 {
+      display: flex;
+      align-items: baseline;
+      gap: 16px;
+    }
+    .md-h2 .md-mark {
+      font-size: 16px;
+      line-height: 1;
+      transform: translateY(-1px);
+    }
+    .md-h2 .md-h2-text {
+      font-size: 23px;
+      font-weight: 600;
+      line-height: 1.1;
+      letter-spacing: -0.018em;
+      color: #0e0e0e;
+    }
+
+    .md-content {
+      margin-top: 11px;
+      padding-left: 36px;
+    }
+
+    /* ---------- grain ---------- */
+    #md-grain {
+      max-width: 940px;
+      font-size: 21px;
+      font-weight: 500;
+      line-height: 1.45;
+      letter-spacing: -0.011em;
+      color: #2e2e2e;
+    }
+
+    /* ---------- keys / attribute bullets ---------- */
+    .md-item {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      min-height: 34px;
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, monospace;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+      color: #242424;
+    }
+    .md-item + .md-item { margin-top: 2px; }
+    .md-item .md-mark {
+      width: 16px;
+      font-size: 18px;
+    }
+    .md-key-note {
+      font-family: "Inter", sans-serif;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #6f6f6f;
+      margin-left: 2px;
+    }
+
+    /* ---------- attributes ---------- */
+    #md-attrs {
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, monospace;
+      font-size: 20px;
+      line-height: 1.6;
+      letter-spacing: -0.015em;
+      color: #3a3a3a;
+    }
+
+    /* ---------- columns table ---------- */
+    #md-cols {
+      border-top: 1px solid #ededed;
+      margin-top: 2px;
+    }
+    .md-col-head,
+    .md-col-row {
+      display: grid;
+      grid-template-columns: 1fr 200px 76px;
+      gap: 16px;
+      align-items: center;
+    }
+    .md-col-head {
+      height: 36px;
+      background: #f7f7f7;
+      border-bottom: 1px solid #ececec;
+      padding: 0 12px;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #6f6f6f;
+    }
+    .md-col-row {
+      height: 42px;
+      padding: 0 12px;
+      border-bottom: 1px solid #f1f1f1;
+    }
+    .md-col-name {
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, monospace;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+      color: #262626;
+    }
+    .md-col-type {
+      font-family: "JetBrains Mono", "SFMono-Regular", Menlo, monospace;
+      font-size: 19px;
+      letter-spacing: -0.01em;
+      color: #6a6a6a;
+    }
+    .md-col-flag {
+      font-family: "Inter", sans-serif;
+      font-size: 9.5px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 0.1em;
+      color: #5f5f5f;
+      background: #f1f1f1;
+      border-radius: 5px;
+      padding: 4px 6px 3px;
+      justify-self: end;
+    }
+
+    /* ---------- footer ---------- */
+    #md-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 30px;
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #6f6f6f;
+    }
+    #md-foot .md-mark {
+      margin-right: 12px;
+      font-size: 14px;
+    }
+  </style>
+
+  <div
+    id="root"
+    data-composition-id="markdown-spec"
+    data-width="1920"
+    data-height="1080"
+    data-composition-variables='[
+      {"id":"file_name","type":"string","label":"File name","default":"dim_product.md"},
+      {"id":"title","type":"string","label":"Title","default":"dim_product"},
+      {"id":"subtitle","type":"string","label":"Subtitle","default":"Dimension · AdventureWorks v1"},
+      {"id":"grain","type":"string","label":"Grain","default":"One row per product per sales order line — not one row per product."},
+      {"id":"attributes","type":"string","label":"Attributes (comma separated)","default":"name, category, subcategory, color"},
+      {"id":"footer_left","type":"string","label":"Footer left","default":"AdventureWorks · v1"},
+      {"id":"footer_right","type":"string","label":"Footer right","default":"4 columns · 1 grain"}
+    ]'
+  >
+    <div id="md-stage"></div>
+
+    <div id="md-card">
+      <div id="md-bar">
+        <div id="md-dots"><i></i><i></i><i></i></div>
+
+        <div id="md-name">
+          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 2.5h6.5L15.5 6.5v11H5z" />
+            <path d="M11.5 2.5v4h4" />
+          </svg>
+          <span data-var-text="file_name">dim_product.md</span>
+        </div>
+
+        <div id="md-preview">Preview</div>
+
+        <div id="md-close">
+          <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+            <path d="M4.5 4.5l9 9M13.5 4.5l-9 9" />
+          </svg>
+        </div>
+      </div>
+
+      <div id="md-body">
+        <div id="md-h1">
+          <span class="md-mark">#</span>
+          <span id="md-title" data-var-text="title">dim_product</span>
+        </div>
+        <div id="md-rule"></div>
+        <div id="md-subtitle" data-var-text="subtitle">Dimension · AdventureWorks v1</div>
+
+        <div id="md-sec-grain" class="md-sec">
+          <div class="md-h2"><span class="md-mark">##</span><span class="md-h2-text">Grain</span></div>
+          <div class="md-content">
+            <div id="md-grain" data-var-text="grain">One row per product per sales order line — not one row per product.</div>
+          </div>
+        </div>
+
+        <div id="md-sec-keys" class="md-sec">
+          <div class="md-h2"><span class="md-mark">##</span><span class="md-h2-text">Keys</span></div>
+          <div class="md-content">
+            <div class="md-item"><span class="md-mark">-</span><span>product_sk</span><span class="md-key-note">integer · primary key</span></div>
+            <div class="md-item"><span class="md-mark">-</span><span>product_id</span><span class="md-key-note">integer · natural key</span></div>
+          </div>
+        </div>
+
+        <div id="md-sec-attrs" class="md-sec">
+          <div class="md-h2"><span class="md-mark">##</span><span class="md-h2-text">Attributes</span></div>
+          <div class="md-content">
+            <div id="md-attrs" data-var-text="attributes">name, category, subcategory, color</div>
+          </div>
+        </div>
+
+        <div id="md-sec-cols" class="md-sec">
+          <div class="md-h2"><span class="md-mark">##</span><span class="md-h2-text">Columns</span></div>
+          <div class="md-content">
+            <div id="md-cols">
+              <div class="md-col-head"><span>Column</span><span>Type</span><span>Key</span></div>
+              <div class="md-col-row"><div class="md-col-name">product_sk</div><div class="md-col-type">INTEGER</div><div class="md-col-flag">PK</div></div>
+              <div class="md-col-row"><div class="md-col-name">product_id</div><div class="md-col-type">INTEGER</div><div></div></div>
+              <div class="md-col-row"><div class="md-col-name">price</div><div class="md-col-type">DECIMAL(10,2)</div><div></div></div>
+              <div class="md-col-row"><div class="md-col-name">quantity</div><div class="md-col-type">INTEGER</div><div></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="md-foot">
+          <span><span class="md-mark">---</span><span data-var-text="footer_left">AdventureWorks · v1</span></span>
+          <span data-var-text="footer_right">4 columns · 1 grain</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const vars = window.__hyperframes && window.__hyperframes.getVariables
+        ? window.__hyperframes.getVariables()
+        : {};
+
+      // Attributes arrive as one comma-separated string; render them as a
+      // single mono line so the list stays editable from one variable.
+      const attrEl = document.getElementById("md-attrs");
+      const attrText = (vars.attributes || attrEl.textContent).trim();
+      if (attrText) {
+        attrEl.textContent = attrText
+          .split(",")
+          .map(s => s.trim())
+          .filter(Boolean)
+          .join(", ");
+      }
+
+      const tl = gsap.timeline({ paused: true });
+
+      gsap.set("#md-rule", { scaleX: 0 });
+      gsap.set(["#md-h1", "#md-subtitle", "#md-foot"], { autoAlpha: 0 });
+      // Ghost the document so the tall window never sits empty while it renders.
+      gsap.set(".md-h2, .md-content", { autoAlpha: 0.12 });
+
+      tl.fromTo("#md-stage", { opacity: 0.9 }, { opacity: 1, duration: 0.35, ease: "none" }, 0);
+      tl.fromTo("#md-card",
+        { autoAlpha: 0, y: 16, scale: 0.985, filter: "blur(6px)" },
+        { autoAlpha: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.5, ease: "power3.out" }, 0);
+      tl.fromTo("#md-bar",
+        { autoAlpha: 0, y: -6 },
+        { autoAlpha: 1, y: 0, duration: 0.35, ease: "power2.out" }, 0.12);
+
+      tl.fromTo("#md-h1",
+        { autoAlpha: 0, y: 10, filter: "blur(5px)" },
+        { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 0.4, ease: "power3.out" }, 0.24);
+      tl.to("#md-rule", { scaleX: 1, duration: 0.45, ease: "power2.inOut" }, 0.4);
+      tl.fromTo("#md-subtitle",
+        { autoAlpha: 0, y: 5 },
+        { autoAlpha: 1, y: 0, duration: 0.3, ease: "power2.out" }, 0.52);
+
+      function section(id, t) {
+        tl.fromTo(id + " .md-h2",
+          { autoAlpha: 0.12, y: 8 },
+          { autoAlpha: 1, y: 0, duration: 0.28, ease: "power2.out" }, t);
+        tl.fromTo(id + " .md-content",
+          { autoAlpha: 0.12, y: 7 },
+          { autoAlpha: 1, y: 0, duration: 0.32, ease: "power2.out" }, t + 0.12);
+      }
+
+      section("#md-sec-grain", 0.62);
+      section("#md-sec-keys", 0.94);
+      section("#md-sec-attrs", 1.26);
+      section("#md-sec-cols", 1.58);
+
+      tl.fromTo("#md-foot",
+        { autoAlpha: 0, y: 6 },
+        { autoAlpha: 1, y: 0, duration: 0.3, ease: "power2.out" }, 2.26);
+
+      // A barely-there drift keeps the sheet alive while it holds.
+      tl.to("#md-card", { scale: 1.006, duration: 1.9, ease: "sine.inOut" }, 2.6);
+
+      window.__timelines["markdown-spec"] = tl;
+    })();
+  </script>
+</template>

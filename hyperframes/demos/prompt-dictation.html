@@ -1,0 +1,66 @@
+<!--
+  Demo mount for compositions/components/dictation-prompt.html.
+
+  A complete 4s example: light stage + the voice-only take under the prompt box.
+  Mount this in index.html to preview or cut it in:
+
+    <div id="prompt-dictation-demo" data-composition-id="prompt-dictation-demo"
+         data-composition-src="compositions/prompt-dictation.html"
+         data-start="0" data-duration="4"
+         data-track-index="2" data-track-kind="graphics"
+         data-width="1920" data-height="1080"></div>
+
+  Or skip the demo and mount the component straight into one of your scenes
+  (src paths inside a scene are project-root relative).
+-->
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(1200px 760px at 50% 34%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 72%),
+        radial-gradient(900px 620px at 78% 92%, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 70%),
+        #f6f6f6;
+    }
+  </style>
+
+  <div id="root" data-composition-id="prompt-dictation-demo" data-duration="6.5" data-width="1920" data-height="1080">
+    <audio
+      id="pd-take"
+      class="clip"
+      src="assets/audio/dictation-take-v3.wav"
+      data-start="0"
+      data-duration="4"
+      data-volume="1"
+      data-track-index="4"
+    ></audio>
+
+    <div
+      id="dictation-prompt"
+      data-composition-id="dictation-prompt"
+      data-composition-src="compositions/components/dictation-prompt.html"
+      data-start="0"
+      data-duration="4"
+      data-width="1920"
+      data-height="1080"
+      data-track-kind="graphics"
+    ></div>
+
+    <div
+      id="post-dictation"
+      data-composition-id="post-dictation"
+      data-composition-src="compositions/components/post-dictation.html"
+      data-start="4"
+      data-duration="2.5"
+      data-width="1920"
+      data-height="1080"
+      data-track-kind="graphics"
+    ></div>
+  </div>
+
+  <script>
+    window.__timelines = window.__timelines || {};
+    window.__timelines["prompt-dictation-demo"] = gsap.timeline({ paused: true });
+  </script>
+</template>

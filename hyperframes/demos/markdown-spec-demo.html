@@ -1,0 +1,49 @@
+<!--
+  Comparison demo for the two kept markdown-spec layouts:
+    B · Flow   0.0–4.6s
+    C · Stack  4.6–9.2s
+
+  Mount it in index.html to compare both in one pass:
+
+    <div id="markdown-spec-demo" data-composition-id="markdown-spec-demo"
+         data-composition-src="compositions/markdown-spec-demo.html"
+         data-start="0" data-duration="9.2"
+         data-track-index="1" data-track-kind="graphics"
+         data-width="1920" data-height="1080"></div>
+
+  For the film, mount the one you pick directly.
+-->
+<template>
+  <style>
+    #root { background: #f6f6f6; }
+  </style>
+
+  <div id="root" data-composition-id="markdown-spec-demo" data-width="1920" data-height="1080">
+    <div
+      id="markdown-spec-b"
+      data-composition-id="markdown-spec-b"
+      data-composition-src="compositions/components/markdown-spec-b.html"
+      data-start="0"
+      data-duration="4.6"
+      data-width="1920"
+      data-height="1080"
+      data-track-kind="graphics"
+    ></div>
+
+    <div
+      id="markdown-spec-c"
+      data-composition-id="markdown-spec-c"
+      data-composition-src="compositions/components/markdown-spec-c.html"
+      data-start="4.6"
+      data-duration="4.6"
+      data-width="1920"
+      data-height="1080"
+      data-track-kind="graphics"
+    ></div>
+  </div>
+
+  <script>
+    window.__timelines = window.__timelines || {};
+    window.__timelines["markdown-spec-demo"] = gsap.timeline({ paused: true });
+  </script>
+</template>
