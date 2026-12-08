@@ -66,6 +66,7 @@ normal feature commit, count as created.
 | --- | --- | --- |
 | `socratic` | `projects/modelling/.opencode/skills/` | written for dimensional-modelling decisions |
 | `feynman-tutor` | `ta/skills/` | derived from the Feynman material, author field says "adapted for local use" |
+| `booklet-page` | `edit/hyperframe/compositions/book-page-reveal.html` | written from the Kimball booklet scene: page geometry, camera math, pen/highlighter pass, copy contract |
 
 Move a folder between the two if the classification is wrong for how you use it — that is
 the only edit needed, the layout carries no build step.

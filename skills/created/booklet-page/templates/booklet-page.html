@@ -1,0 +1,481 @@
+<!--
+  Booklet page — a printed sheet that bleeds past the frame, then one camera push and a
+  green highlighter pass with a pen cursor.
+
+  Start from this file; replace the copy, keep the geometry. Measurements and rules:
+  references/layout.md · references/motion.md (same folder as this skill).
+
+  Mount (timing lives on the host):
+    <div id="booklet-page"
+         data-composition-id="booklet-page"
+         data-composition-src="compositions/components/booklet-page.html"
+         data-start="0" data-duration="10.6"
+         data-track-index="1" data-track-kind="graphics"
+         data-width="1920" data-height="1080"></div>
+
+  Optional sound: uncomment the <audio> block after copying assets/sfx/ into the project.
+-->
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #ffffff;
+      font-family: var(--font-display, Inter, sans-serif);
+    }
+    #bpr-stage {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+    /* One portrait page, wider than the frame so it bleeds past both edges
+       and past the bottom, like a photographed sheet. */
+    #bpr-camera {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+      transform-origin: 50% 50%;
+      will-change: transform;
+    }
+    #bpr-page {
+      position: absolute;
+      left: -96px;
+      top: -40px;
+      width: 2112px;
+      height: 2960px;
+      padding: 92px 200px 0;
+      color: #0b0b0d;
+      background:
+        radial-gradient(900px 600px at 22% 30%, #f6f6f3 0%, rgba(255, 255, 255, 0) 70%),
+        #ffffff;
+    }
+    #bpr-head { text-align: center; }
+    #bpr-kicker {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 15px;
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+      color: #8a8a93;
+      margin-bottom: 22px;
+    }
+    #bpr-title {
+      margin: 0 auto;
+      max-width: 1560px;
+      font-size: 54px;
+      line-height: 1.14;
+      font-weight: 800;
+      letter-spacing: -0.005em;
+      text-transform: uppercase;
+      color: #0b0b0d;
+    }
+    #bpr-rule {
+      width: 340px;
+      height: 1px;
+      margin: 30px auto 0;
+      background: rgba(42, 32, 26, 0.28);
+    }
+    #bpr-cols {
+      display: flex;
+      gap: 146px;
+      margin-top: 97px;
+    }
+    .bpr-col {
+      position: relative;
+      width: 806px;
+      font-size: 21px;
+      line-height: 30px;
+      text-align: justify;
+      hyphens: auto;
+      color: #2a2a30;
+    }
+    .bpr-col p { margin: 0 0 16px; }
+    .bpr-col h2 {
+      font-size: 21px;
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: 0.01em;
+      margin: 24px 0 10px;
+      color: #0b0b0d;
+    }
+    #bpr-right { width: 760px; }
+    #bpr-steps + p { margin-top: 70px; }
+    #bpr-left-mark {
+      background-color: rgba(184, 240, 106, 0);
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
+    #bpr-pen {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 56px;
+      height: 56px;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 5;
+    }
+    #bpr-left p:first-of-type { margin-top: 0; }
+    #bpr-dropcap {
+      float: left;
+      font-size: 92px;
+      line-height: 0.8;
+      padding: 8px 12px 0 0;
+      font-weight: 800;
+      color: #0b0b0d;
+    }
+    #bpr-steps {
+      list-style: none;
+      margin: 6px 0 16px;
+      padding: 0;
+    }
+    #bpr-steps li {
+      position: relative;
+      padding-left: 40px;
+      margin-bottom: 4px;
+      font-size: 21px;
+      line-height: 30px;
+    }
+    #bpr-steps li .bpr-num {
+      position: absolute;
+      left: 0;
+      width: 28px;
+      text-align: right;
+      color: #6f6f79;
+    }
+    /* Screen-space dressing — does not zoom with the page. */
+    #bpr-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(
+        115% 92% at 50% 45%,
+        rgba(0, 0, 0, 0) 58%,
+        rgba(0, 0, 0, 0.07) 100%
+      );
+    }
+    #bpr-grain {
+      position: absolute;
+      inset: -60%;
+      pointer-events: none;
+      opacity: 0.15;
+      mix-blend-mode: multiply;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-size: 300px 300px;
+    }
+    #bpr-dust {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.22;
+      mix-blend-mode: multiply;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1920' height='1080' viewBox='0 0 1920 1080'%3E%3Cg fill='%2346392c'%3E%3Ccircle cx='184' cy='126' r='1.4'/%3E%3Ccircle cx='412' cy='64' r='1'/%3E%3Ccircle cx='735' cy='151' r='1.6'/%3E%3Ccircle cx='948' cy='88' r='1'/%3E%3Ccircle cx='1211' cy='142' r='1.3'/%3E%3Ccircle cx='1452' cy='73' r='1'/%3E%3Ccircle cx='1688' cy='168' r='1.5'/%3E%3Ccircle cx='1763' cy='402' r='1.1'/%3E%3Ccircle cx='1489' cy='511' r='1.4'/%3E%3Ccircle cx='1198' cy='603' r='1'/%3E%3Ccircle cx='862' cy='548' r='1.5'/%3E%3Ccircle cx='563' cy='637' r='1.2'/%3E%3Ccircle cx='241' cy='512' r='1.4'/%3E%3Ccircle cx='126' cy='741' r='1'/%3E%3Ccircle cx='392' cy='826' r='1.6'/%3E%3Ccircle cx='694' cy='905' r='1.1'/%3E%3Ccircle cx='1007' cy='849' r='1.4'/%3E%3Ccircle cx='1314' cy='947' r='1'/%3E%3Ccircle cx='1622' cy='862' r='1.5'/%3E%3Ccircle cx='1814' cy='1007' r='1.2'/%3E%3Ccircle cx='1533' cy='1019' r='1'/%3E%3Ccircle cx='743' cy='1029' r='1.3'/%3E%3Ccircle cx='478' cy='983' r='1'/%3E%3Ccircle cx='1044' cy='400' r='0.9'/%3E%3C/g%3E%3C/svg%3E");
+      background-size: 1920px 1080px;
+    }
+    /* Marks live with the page so they hold alignment. */
+    #bpr-marks {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .bpr-mark {
+      position: absolute;
+      opacity: 0;
+    }
+    .bpr-hl {
+      position: absolute;
+      left: 38px;
+      top: 4px;
+      height: 27px;
+      border-radius: 2px;
+      background: rgba(184, 240, 106, 0.42);
+      border-bottom: 2px solid #86c93c;
+      mix-blend-mode: multiply;
+      transform: scaleX(0);
+      transform-origin: 0 50%;
+      pointer-events: none;
+    }
+    .bpr-step-text { position: relative; z-index: 2; }
+    #bpr-steps .bpr-num { z-index: 2; }
+  </style>
+
+  <div
+    id="root"
+    data-composition-id="booklet-page"
+    data-width="1920"
+    data-height="1080"
+    data-layout-allow-occlusion
+  >
+    <!-- Optional sound. Copy assets/sfx/ into the project first, then uncomment.
+    <audio id="bpr-sfx-zoom" src="assets/sfx/bpr-whoosh.mp3" data-start="1.0"
+      data-duration="0.57" data-volume="0.5" data-fade-out="0.12" data-track-index="2"></audio>
+    <audio id="bpr-sfx-pan" src="assets/sfx/bpr-whoosh.mp3" data-start="5.4"
+      data-duration="0.57" data-playback-rate="0.85" data-volume="0.4"
+      data-fade-out="0.15" data-track-index="2"></audio>
+    <audio id="bpr-sfx-hl-0" src="assets/sfx/bpr-marker.mp3" data-start="2.5"
+      data-duration="0.4" data-playback-rate="1.45" data-volume="0.32" data-track-index="2"></audio>
+    <audio id="bpr-sfx-hl-1" src="assets/sfx/bpr-marker.mp3" data-start="6.8"
+      data-duration="0.4" data-playback-rate="1.45" data-volume="0.32" data-track-index="2"></audio>
+    <audio id="bpr-sfx-hl-2" src="assets/sfx/bpr-marker.mp3" data-start="7.766"
+      data-duration="0.4" data-playback-rate="1.45" data-volume="0.32" data-track-index="2"></audio>
+    <audio id="bpr-sfx-hl-3" src="assets/sfx/bpr-marker.mp3" data-start="8.512"
+      data-duration="0.4" data-playback-rate="1.45" data-volume="0.32" data-track-index="2"></audio>
+    <audio id="bpr-sfx-hl-4" src="assets/sfx/bpr-marker.mp3" data-start="9.39"
+      data-duration="0.4" data-playback-rate="1.45" data-volume="0.32" data-track-index="2"></audio>
+    -->
+
+    <div id="bpr-stage" data-layout-allow-overflow data-layout-allow-occlusion>
+      <div id="bpr-camera" data-layout-allow-overflow>
+        <div id="bpr-page" data-layout-allow-occlusion>
+          <div id="bpr-head">
+            <div id="bpr-kicker" data-layout-ignore>Chapter 1</div>
+            <h1 id="bpr-title">The page that<br />looks printed</h1>
+          </div>
+
+          <div id="bpr-cols">
+            <div class="bpr-col" id="bpr-left" data-layout-ignore>
+              <p>
+                <span id="bpr-dropcap">A</span> printed page is a photograph, not a
+                layout. The sheet is larger than the camera, the columns are justified,
+                and the only thing the frame ever sees is a crop of text that continues
+                past both edges. That is why it reads as paper:
+                <span id="bpr-left-mark">nothing in the picture announces where the page
+                ends</span>, so the eye supplies the rest of the paragraph.
+              </p>
+              <p>
+                Designers call the difference rhythm. A slide sets a line of type in the
+                middle of a rectangle and stops there. A book keeps going, so every crop
+                carries the promise of a line you cannot see. Set the measure first, then
+                let the camera find the sentence that matters.
+              </p>
+
+              <h2>Why the columns are justified</h2>
+              <p>
+                Justified type makes the right edge quiet, and a quiet right edge is what
+                separates printed text from a web page in a still frame. It costs hyphens
+                and a fixed measure, which is why the column width is set in pixels and
+                never in percent.
+              </p>
+
+              <h2>Framing instead of fitting</h2>
+              <p>
+                Never fit the page to the frame. Fit the sentence to the page, and move
+                the frame. The moment the whole sheet is visible, the picture becomes a
+                document; the moment it is cropped, it becomes a place.
+              </p>
+            </div>
+
+            <div class="bpr-col" id="bpr-right" data-layout-ignore>
+              <h2>Four rules of the push</h2>
+              <p>
+                The camera move is the only motion in the shot, so it has to earn its
+                place. Every push answers one question: what am I being shown that I could
+                not read from here?
+              </p>
+              <ol id="bpr-steps">
+                <li><span class="bpr-num" data-layout-allow-overlap data-layout-allow-occlusion>1.</span><span class="bpr-step-text">Fit the sentence, not the page.</span></li>
+                <li><span class="bpr-num" data-layout-allow-overlap data-layout-allow-occlusion>2.</span><span class="bpr-step-text">Justify the measure.</span></li>
+                <li><span class="bpr-num" data-layout-allow-overlap data-layout-allow-occlusion>3.</span><span class="bpr-step-text">Let the pen lead the camera.</span></li>
+                <li><span class="bpr-num" data-layout-allow-overlap data-layout-allow-occlusion>4.</span><span class="bpr-step-text">Stop on the list and hold.</span></li>
+              </ol>
+              <p>
+                A push that ends on a sentence closes a thought. A push that ends on a list
+                opens one. Decide which the beat needs before the first frame is keyed, and
+                do not move anything else in the scene while the camera is moving.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <svg id="bpr-pen" viewBox="0 0 56 56" aria-hidden="true">
+          <g transform="translate(56 0) scale(-1 1)">
+            <g transform="rotate(-24 28 28)">
+              <rect x="22" y="3" width="13" height="34" rx="3.5" fill="#111114" stroke="#ffffff" stroke-width="1.2"></rect>
+              <rect x="22" y="3" width="13" height="9" rx="3.5" fill="#2a2a33"></rect>
+              <rect x="22" y="29" width="13" height="3.5" fill="#b8f06a"></rect>
+              <path d="M21 37 L36 37 L33.5 52 L23.5 52 Z" fill="#b8f06a"></path>
+              <path d="M23.5 52 L33.5 52 L32.6 55.5 L24.4 55.5 Z" fill="#86c93c"></path>
+            </g>
+          </g>
+        </svg>
+
+        <div id="bpr-marks"></div>
+      </div>
+
+      <div id="bpr-vignette"></div>
+      <div id="bpr-grain"></div>
+      <div id="bpr-dust"></div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const build = () => {
+        const camera = document.getElementById("bpr-camera");
+        const page = document.getElementById("bpr-page");
+        const steps = [...document.querySelectorAll("#bpr-steps li")];
+
+        const PAGE_LEFT = -96;
+        const PAGE_TOP = -40;
+        const CAM_CX = 960;
+        const CAM_CY = 540;
+        const END_ZOOM = 2.28;
+
+        document.querySelectorAll(".bpr-hl").forEach((el) => el.remove());
+
+        const offsetIn = (el, ancestor) => {
+          let x = 0;
+          let y = 0;
+          let node = el;
+          while (node && node !== ancestor) {
+            x += node.offsetLeft;
+            y += node.offsetTop;
+            node = node.offsetParent;
+          }
+          return { x, y };
+        };
+
+        // End framing for the list: h2 top to last item bottom.
+        const rightCol = document.getElementById("bpr-right");
+        const colP = offsetIn(rightCol, page);
+        const fourStepHead = rightCol.querySelector("h2");
+        const headP = offsetIn(fourStepHead, page);
+        const lastLi = steps[steps.length - 1];
+        const lastP = offsetIn(lastLi, page);
+        const blockCenter = {
+          x: PAGE_LEFT + colP.x + rightCol.offsetWidth / 2,
+          y: PAGE_TOP + (headP.y + lastP.y + lastLi.offsetHeight) / 2 + 4,
+        };
+        const SHIFT_X = 60;
+        const endT = {
+          x: -(blockCenter.x - CAM_CX) * END_ZOOM + SHIFT_X,
+          y: -(blockCenter.y - CAM_CY) * END_ZOOM,
+        };
+
+        // Split the highlighted sentence into characters so the pen can follow it.
+        const leftMark = document.getElementById("bpr-left-mark");
+        const phrase = leftMark.textContent.replace(/\s+/g, " ").trim();
+        leftMark.textContent = "";
+        const chars = [...phrase].map((ch) => {
+          const span = document.createElement("span");
+          span.className = "bpr-char";
+          span.textContent = ch;
+          leftMark.appendChild(span);
+          return span;
+        });
+        const pageRect = page.getBoundingClientRect();
+        const charPts = chars.map((ch) => {
+          const r = ch.getBoundingClientRect();
+          return {
+            x: PAGE_LEFT + (r.left - pageRect.left) + r.width / 2,
+            y: PAGE_TOP + (r.top - pageRect.top) + r.height * 0.82,
+          };
+        });
+        const leftXs = charPts.map((p) => p.x);
+        const leftYs = charPts.map((p) => p.y);
+        const leftCenter = {
+          x: (Math.min(...leftXs) + Math.max(...leftXs)) / 2,
+          y: (Math.min(...leftYs) + Math.max(...leftYs)) / 2,
+        };
+        const leftCol = document.getElementById("bpr-left");
+        const leftColP = offsetIn(leftCol, page);
+        const leftT = {
+          // Centre the column, not the sentence: at 2.28× the column is 1838px,
+          // so a sentence near the right edge would push the page off-frame.
+          x: -(PAGE_LEFT + leftColP.x + leftCol.offsetWidth / 2 - CAM_CX) * END_ZOOM,
+          y: -(leftCenter.y - CAM_CY) * END_ZOOM,
+        };
+
+        const stepChars = [];
+        const stepPts = [];
+        steps.forEach((li) => {
+          const span = li.querySelector(".bpr-step-text");
+          const text = span.textContent.replace(/\s+/g, " ").trim();
+          span.textContent = "";
+          const list = [...text].map((ch) => {
+            const el = document.createElement("span");
+            el.className = "bpr-char";
+            el.textContent = ch;
+            span.appendChild(el);
+            return el;
+          });
+          stepChars.push(list);
+          stepPts.push(
+            list.map((el) => {
+              const r = el.getBoundingClientRect();
+              return {
+                x: PAGE_LEFT + (r.left - pageRect.left) + r.width / 2,
+                y: PAGE_TOP + (r.top - pageRect.top) + r.height * 0.82,
+              };
+            }),
+          );
+        });
+
+        const pen = document.getElementById("bpr-pen");
+        const penX = (i) => charPts[i].x - 16;
+        const penY = (i) => charPts[i].y - 56;
+
+        const tl = gsap.timeline({ paused: true });
+
+        // Frame 0: the whole page, title readable.
+        tl.set(camera, { x: 0, y: 0, scale: 1 }, 0);
+
+        // One push onto the sentence; blur dip covers the scale.
+        tl.to(camera, { x: leftT.x, y: leftT.y, scale: END_ZOOM, duration: 1.4, ease: "power2.inOut" }, 0.85);
+        tl.to("#bpr-page", { filter: "blur(1.4px)", duration: 0.6, ease: "power1.in" }, 0.95);
+        tl.to("#bpr-page", { filter: "blur(0px)", duration: 0.6, ease: "power2.out" }, 1.6);
+
+        tl.set(pen, { x: penX(0) + 1000, y: penY(0), opacity: 1 }, 1.9);
+        tl.to(pen, { x: penX(0), duration: 0.9, ease: "power2.inOut" }, 1.9);
+
+        // Left sentence, character by character; only line breaks slow the pen.
+        let t = 2.8;
+        tl.set(pen, { x: penX(0), y: penY(0), opacity: 1 }, t);
+        for (let i = 0; i < chars.length; i++) {
+          if (i > 0) {
+            if (Math.abs(charPts[i].y - charPts[i - 1].y) > 4) {
+              tl.to(pen, { x: penX(i), y: penY(i), duration: 0.4, ease: "power2.inOut" }, t);
+              t += 0.45;
+            } else {
+              tl.set(pen, { x: penX(i), y: penY(i) }, t);
+            }
+          }
+          tl.to(chars[i], { backgroundColor: "rgba(184, 240, 106, 0.42)", duration: 0.1, ease: "none" }, t);
+          t += 0.022;
+        }
+
+        // Hand off to the list: pen leads, camera follows 0.2 s later.
+        tl.to(pen, { x: stepPts[0][0].x - 16, y: stepPts[0][0].y - 56, duration: 1.5, ease: "power2.inOut" }, 5.2);
+        tl.to(camera, { x: endT.x, y: endT.y, scale: END_ZOOM, duration: 1.3, ease: "power2.inOut" }, 5.4);
+
+        let st = 6.8;
+        steps.forEach((li, i) => {
+          if (i > 0) {
+            tl.to(pen, { x: stepPts[i][0].x - 16, y: stepPts[i][0].y - 56, duration: 0.3, ease: "power2.inOut" }, st);
+            st += 0.35;
+          }
+          const cs = stepChars[i];
+          for (let j = 0; j < cs.length; j++) {
+            const pt = stepPts[i][j];
+            if (j > 0) tl.set(pen, { x: pt.x - 16, y: pt.y - 56 }, st);
+            tl.to(cs[j], { backgroundColor: "rgba(184, 240, 106, 0.42)", duration: 0.1, ease: "none" }, st);
+            st += 0.022;
+          }
+        });
+
+        return tl;
+      };
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["booklet-page"] = build();
+      // Re-measure once the real typeface is in, or the pen drifts on line breaks.
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          window.__timelines["booklet-page"] = build();
+        });
+      }
+    })();
+  </script>
+</template>
