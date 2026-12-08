@@ -39,18 +39,36 @@ Not copied on purpose:
 
 ## Skills
 
-Copied as folders, unchanged. Upstream-installed skills (HyperFrames, Remotion, Blender,
-`materials`, `impeccable`, `design-taste-frontend`, the OpenCode core set) are **not**
-copied: they are third-party, versioned upstream, and should be reinstalled there rather
-than frozen here.
+Two buckets, by origin:
 
-| kit skill | copied from |
-| --- | --- |
-| `feynman-perspective`, `feynman-tutor` | `/home/yoda/ta/skills/` |
-| `socratic` | `/home/yoda/projects/modelling/.opencode/skills/` |
-| `babysit`, `deslop`, `fix-ci`, `fix-merge-conflicts`, `get-pr-comments`, `make-pr-easy-to-review`, `what-did-i-get-done` | `/home/yoda/projects/jobseek/.opencode/skills/` |
-| `principle-encode-lessons-in-structure`, `principle-fix-root-causes`, `principle-subtract-before-you-add`, `principle-type-system-discipline` | `/home/yoda/projects/jobseek/.opencode/skills/` |
-| `grilling`, `grill-me` | `/home/yoda/projects/jobseek/.agents/skills/` |
+- `skills/imported/` — someone else's work, copied verbatim. Reinstall from upstream when it
+  changes; do not edit in place.
+- `skills/created/` — written here, or an imported skill adapted until it no longer tracks
+  upstream. Ours to edit.
+
+Classification evidence: `projects/jobseek/skills-lock.json` names its GitHub sources, and
+`git log -- .opencode/skills` shows the jobseek set arrived in one commit,
+`694857c chore: import prototype, data, and pstack skills`. The Feynman pair carries its
+own author metadata. Skills with neither a lock entry nor an import commit, added in a
+normal feature commit, count as created.
+
+### imported (14)
+
+| kit skill | copied from | upstream |
+| --- | --- | --- |
+| `grilling`, `grill-me` | `projects/jobseek/.agents/skills/` | `mattpocock/skills` (per lock file) |
+| `feynman-perspective` | `ta/skills/` | `alchaincyf/feynman-skill` (MIT) |
+| `babysit`, `deslop`, `fix-ci`, `fix-merge-conflicts`, `get-pr-comments`, `make-pr-easy-to-review`, `what-did-i-get-done`, `principle-encode-lessons-in-structure`, `principle-fix-root-causes`, `principle-subtract-before-you-add`, `principle-type-system-discipline` | `projects/jobseek/.opencode/skills/` | imported as the "pstack" set, no upstream field |
+
+### created (2)
+
+| kit skill | copied from | note |
+| --- | --- | --- |
+| `socratic` | `projects/modelling/.opencode/skills/` | written for dimensional-modelling decisions |
+| `feynman-tutor` | `ta/skills/` | derived from the Feynman material, author field says "adapted for local use" |
+
+Move a folder between the two if the classification is wrong for how you use it — that is
+the only edit needed, the layout carries no build step.
 
 ## Adding something new
 

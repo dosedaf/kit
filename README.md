@@ -13,7 +13,9 @@ hyperframes/
   demos/        mountable scenes that show the components working together
   styles/       the written spec for a visual family
   assets/       only the media the demos need (voice take, sfx)
-skills/         agent skills I authored, one folder per skill (SKILL.md + files)
+skills/
+  imported/     skills pulled from someone else's repo, kept verbatim
+  created/      skills written (or adapted) here
 SOURCES.md      provenance for every folder, and what was deliberately left out
 ```
 
@@ -55,13 +57,12 @@ SOURCES.md      provenance for every folder, and what was deliberately left out
 Copy the folder into the skills directory the agent reads:
 
 ```bash
-cp -r skills/deslop <project>/.opencode/skills/     # one project
-cp -r skills/socratic ~/.config/opencode/skills/    # every project (OpenCode)
+cp -r skills/created/socratic <project>/.opencode/skills/   # one project
+cp -r skills/imported/deslop ~/.config/opencode/skills/     # every project (OpenCode)
 ```
 
-Skills are plain `SKILL.md` + support files, so this works for OpenCode, Claude and
-Codex-style loaders alike. Installed upstream skills are **not** copied here — see
-`SOURCES.md`.
+`imported/` is other people's work — treat it as read-only, reinstall from upstream when it
+changes. `created/` is ours — edit it here and copy back.
 
 ## Conventions
 
